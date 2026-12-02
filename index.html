@@ -282,13 +282,16 @@ const W=480,H=720,PLAT=300,GOAL=523;
 const titleOv=document.getElementById('titleOv'),overOv=document.getElementById('overOv'),clearOv=document.getElementById('clearOv');
 let ct=0,surf=0,floorY=0,landT=0,parts=[];
 /* ---------- 배경음악: 챕터 1은 처음 4초 반복, 챕터 3은 나머지 반복 ---------- */
+function fetchAudio(url){
+  return fetch(url).then(r=>{if(r.ok)return r;const alt=url.replace(/^audio\//,'');if(alt===url)throw new Error(url+' '+r.status);return fetch(alt).then(r2=>{if(!r2.ok)throw new Error(url+' '+r.status);return r2;});});
+}
 const BGM={ac:null,buf:null,off:0,end:0,src:null,g:null,mode:null,loading:null,muted:false};
 function bgmInit(){
   if(BGM.ac){if(BGM.ac.state!=='running'){const p=BGM.ac.resume();if(p&&p.catch)p.catch(()=>{});}return BGM.loading;}
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
   BGM.ac=new AC();BGM.g=BGM.ac.createGain();BGM.g.gain.value=BGM.muted?0:.55;BGM.g.connect(BGM.ac.destination);
-  BGM.loading=fetch('audio/bgm.mp3').then(r=>r.arrayBuffer())
+  BGM.loading=fetchAudio('audio/bgm.mp3').then(r=>r.arrayBuffer())
     .then(ab=>new Promise((res,rej)=>{const p=BGM.ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);}))
     .then(b=>{BGM.buf=b;const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.003)i++;BGM.off=i/b.sampleRate;
       let j=d.length-1;while(j>0&&Math.abs(d[j])<.003)j--;BGM.end=(j+1)/b.sampleRate;if(BGM.mode)bgmPlay(BGM.mode,true);})
@@ -328,7 +331,7 @@ function bgmPlay(mode,force){
 const SONGS={};
 function songLoad(url){
   bgmInit();
-  if(!SONGS[url])SONGS[url]=fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+  if(!SONGS[url])SONGS[url]=fetchAudio(url).then(r=>r.arrayBuffer())
     .then(ab=>new Promise((res,rej)=>{const p=BGM.ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);}))
     .then(b=>{const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.003)i++;return{b,off:i/b.sampleRate};})
     .catch(e=>{delete SONGS[url];throw e;});
